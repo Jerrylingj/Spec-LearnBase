@@ -1,0 +1,54 @@
+# PDF智能学习助手 配置文件
+
+app:
+  name: "PDF智能学习助手"
+  version: "0.1.0"
+  debug: true
+
+# 文档处理配置
+document:
+  max_file_size: 52428800  # 50MB
+  allowed_extensions:
+    - ".pdf"
+  chunk_size: 512
+  chunk_overlap: 128
+
+# 向量存储配置
+vector_store:
+  type: "chromadb"
+  persist_directory: "../data/indexes"
+  collection_name: "documents"
+
+# 嵌入模型配置
+embedding:
+  model: "text-embedding-ada-002"
+  # 备选本地模型
+  # model: "sentence-transformers/all-MiniLM-L6-v2"
+
+# RAG配置
+rag:
+  top_k: 5
+  score_threshold: 0.7
+  use_hyde: true
+  use_mqe: true
+  mqe_num_queries: 3
+
+# 记忆配置
+memory:
+  working_memory_max_messages: 20
+  episodic_memory_max_sessions: 100
+  sensory_memory_ttl: 60  # 秒
+
+# 学习分析配置
+learning:
+  report_default_period_days: 7
+  knowledge_gap_threshold: 3  # 重复提问次数阈值
+  recommendation_count: 5
+
+# 服务器配置
+server:
+  host: "0.0.0.0"
+  port: 8000
+  cors_origins:
+    - "http://localhost:5173"
+    - "http://127.0.0.1:5173"
