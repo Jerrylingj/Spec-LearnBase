@@ -1,0 +1,32 @@
+# Web Framework
+fastapi
+uvicorn[standard]
+python-multipart
+
+# Database
+sqlalchemy
+aiosqlite
+greenlet
+
+# PDF Processing
+markitdown
+
+# Vector Store - use numpy-based simple store for now (chromadb has onnxruntime issues on ARM)
+# chromadb
+
+# AI/ML
+openai
+sentence-transformers
+
+# Data Validation
+pydantic
+pydantic-settings
+
+# Utilities
+python-dotenv
+pyyaml
+aiofiles
+numpy
+
+# Logging
+loguru
