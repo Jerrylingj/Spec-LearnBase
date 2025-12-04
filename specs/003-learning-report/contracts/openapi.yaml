@@ -1,0 +1,205 @@
+openapi: 3.0.3
+info:
+  title: 学习报告 API
+  description: 学习报告功能的后端 API
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8000/api
+    description: 本地开发服务器
+
+tags:
+  - name: reports
+    description: 学习报告管理
+
+paths:
+  /spaces/{spaceId}/report/stats:
+    get:
+      tags: [reports]
+      summary: 获取轻量统计（即时计算）
+      operationId: getReportStats
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 统计数据
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportStats'
+        '404':
+          description: 知识空间不存在
+
+  /spaces/{spaceId}/report/generate:
+    post:
+      tags: [reports]
+      summary: 触发报告生成
+      operationId: generateReport
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '202':
+          description: 任务已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportTask'
+        '409':
+          description: 已有任务正在执行
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: 无聊天记录，无法生成报告
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 知识空间不存在
+
+  /spaces/{spaceId}/report/task:
+    get:
+      tags: [reports]
+      summary: 获取当前任务状态
+      operationId: getReportTask
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 任务状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportTask'
+        '404':
+          description: 无任务记录
+
+  /spaces/{spaceId}/report:
+    get:
+      tags: [reports]
+      summary: 获取学习报告
+      operationId: getReport
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 学习报告
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningReport'
+        '404':
+          description: 报告不存在
+
+components:
+  schemas:
+    ReportStats:
+      type: object
+      description: 轻量统计数据（即时计算）
+      properties:
+        spaceId:
+          type: string
+          format: uuid
+        sessionCount:
+          type: integer
+          description: 会话数量
+        messageCount:
+          type: integer
+          description: 消息数量
+        lastActivity:
+          type: string
+          format: date-time
+          nullable: true
+          description: 最后活跃时间
+      required:
+        - spaceId
+        - sessionCount
+        - messageCount
+
+    ReportTask:
+      type: object
+      description: 报告生成任务
+      properties:
+        id:
+          type: string
+          format: uuid
+        spaceId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+        errorMessage:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - id
+        - spaceId
+        - status
+        - createdAt
+
+    LearningReport:
+      type: object
+      description: 学习报告
+      properties:
+        id:
+          type: string
+          format: uuid
+        spaceId:
+          type: string
+          format: uuid
+        content:
+          type: string
+          description: Markdown 格式的报告内容
+        messageCount:
+          type: integer
+          description: 分析的消息数量
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - spaceId
+        - content
+        - messageCount
+        - updatedAt
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+        - code
+        - message
