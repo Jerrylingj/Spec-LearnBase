@@ -1,0 +1,571 @@
+openapi: 3.0.3
+info:
+  title: PDF智能学习助手 API
+  description: 基于PDF文档的智能学习助手后端API
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8000/api
+    description: 本地开发服务器
+
+tags:
+  - name: documents
+    description: 文档管理
+  - name: chat
+    description: 智能问答
+  - name: memory
+    description: 记忆管理
+  - name: learning
+    description: 学习分析
+
+paths:
+  # ==================== Documents ====================
+  /documents/upload:
+    post:
+      tags: [documents]
+      summary: 上传PDF文档
+      operationId: uploadDocument
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: PDF文件
+              required:
+                - file
+      responses:
+        '202':
+          description: 文档已接收，开始处理
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentUploadResponse'
+        '400':
+          description: 无效的文件格式或大小超限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /documents/{documentId}:
+    get:
+      tags: [documents]
+      summary: 获取文档信息
+      operationId: getDocument
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 文档信息
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '404':
+          description: 文档不存在
+
+    delete:
+      tags: [documents]
+      summary: 删除文档
+      operationId: deleteDocument
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: 删除成功
+        '404':
+          description: 文档不存在
+
+  /documents/{documentId}/status:
+    get:
+      tags: [documents]
+      summary: 获取文档处理状态
+      operationId: getDocumentStatus
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 处理状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentStatus'
+
+  # ==================== Chat ====================
+  /chat:
+    post:
+      tags: [chat]
+      summary: 发送问题并获取回答（流式）
+      operationId: chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: 流式回答（SSE）
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: SSE事件流
+        '400':
+          description: 无效的请求
+        '404':
+          description: 文档不存在或未就绪
+
+  /chat/history:
+    get:
+      tags: [chat]
+      summary: 获取对话历史
+      operationId: getChatHistory
+      parameters:
+        - name: sessionId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+      responses:
+        '200':
+          description: 对话历史列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChatMessage'
+
+  # ==================== Memory ====================
+  /memory/summary:
+    get:
+      tags: [memory]
+      summary: 获取记忆摘要
+      operationId: getMemorySummary
+      responses:
+        '200':
+          description: 记忆摘要信息
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemorySummary'
+
+  /memory/working:
+    get:
+      tags: [memory]
+      summary: 获取工作记忆
+      operationId: getWorkingMemory
+      parameters:
+        - name: sessionId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 工作记忆内容
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkingMemory'
+
+    delete:
+      tags: [memory]
+      summary: 清除工作记忆
+      operationId: clearWorkingMemory
+      parameters:
+        - name: sessionId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: 清除成功
+
+  /memory/episodic:
+    get:
+      tags: [memory]
+      summary: 获取情景记忆列表
+      operationId: getEpisodicMemories
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: 情景记忆列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EpisodicMemory'
+
+  # ==================== Learning ====================
+  /learning/sessions:
+    get:
+      tags: [learning]
+      summary: 获取学习会话列表
+      operationId: getLearningSessions
+      parameters:
+        - name: documentId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: 学习会话列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LearningSession'
+
+  /learning/sessions/{sessionId}:
+    get:
+      tags: [learning]
+      summary: 获取学习会话详情
+      operationId: getLearningSession
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 会话详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningSession'
+
+  /learning/report:
+    get:
+      tags: [learning]
+      summary: 生成学习报告
+      operationId: generateLearningReport
+      parameters:
+        - name: periodDays
+          in: query
+          schema:
+            type: integer
+            default: 7
+            description: 统计周期（天）
+      responses:
+        '200':
+          description: 学习报告
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningReport'
+
+  /learning/recommendations:
+    get:
+      tags: [learning]
+      summary: 获取学习推荐
+      operationId: getLearningRecommendations
+      parameters:
+        - name: documentId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 学习推荐列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recommendation'
+
+components:
+  schemas:
+    # ==================== Document Schemas ====================
+    Document:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        fileSize:
+          type: integer
+        uploadTime:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/DocumentStatus'
+        chunkCount:
+          type: integer
+        errorMessage:
+          type: string
+          nullable: true
+
+    DocumentUploadResponse:
+      type: object
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        message:
+          type: string
+
+    DocumentStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, processing, ready, error]
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        message:
+          type: string
+
+    # ==================== Chat Schemas ====================
+    ChatRequest:
+      type: object
+      required:
+        - documentId
+        - message
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+          description: 可选，不提供则创建新会话
+        message:
+          type: string
+          minLength: 1
+        useHyde:
+          type: boolean
+          default: true
+          description: 是否使用HyDE
+        useMqe:
+          type: boolean
+          default: true
+          description: 是否使用多查询扩展
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+        timestamp:
+          type: string
+          format: date-time
+
+    Source:
+      type: object
+      properties:
+        chunkId:
+          type: string
+        excerpt:
+          type: string
+        relevanceScore:
+          type: number
+          format: float
+
+    # ==================== Memory Schemas ====================
+    MemorySummary:
+      type: object
+      properties:
+        workingMemorySize:
+          type: integer
+        episodicMemoryCount:
+          type: integer
+        semanticConceptCount:
+          type: integer
+        lastUpdated:
+          type: string
+          format: date-time
+
+    WorkingMemory:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+        context:
+          type: string
+        messageCount:
+          type: integer
+        topics:
+          type: array
+          items:
+            type: string
+
+    EpisodicMemory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        summary:
+          type: string
+        topics:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    # ==================== Learning Schemas ====================
+    LearningSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        documentId:
+          type: string
+          format: uuid
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+          nullable: true
+        queryCount:
+          type: integer
+        topics:
+          type: array
+          items:
+            type: string
+        durationSeconds:
+          type: integer
+
+    LearningReport:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        generatedAt:
+          type: string
+          format: date-time
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+        totalSessions:
+          type: integer
+        totalQueries:
+          type: integer
+        totalDurationSeconds:
+          type: integer
+        topicDistribution:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopicStat'
+        knowledgeGaps:
+          type: array
+          items:
+            type: string
+        recommendations:
+          type: array
+          items:
+            type: string
+
+    TopicStat:
+      type: object
+      properties:
+        topic:
+          type: string
+        queryCount:
+          type: integer
+        percentage:
+          type: number
+          format: float
+
+    Recommendation:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [topic, review, explore]
+        title:
+          type: string
+        description:
+          type: string
+        relatedChunks:
+          type: array
+          items:
+            type: string
+
+    # ==================== Common Schemas ====================
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
