@@ -1,0 +1,51 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Build outputs
+dist/
+build/
+*.egg
+
+# Environment files
+.env
+.env.local
+.env.*.local
+*.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Testing
+coverage/
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Data (keep structure, ignore content)
+data/documents/*
+data/indexes/*
+data/user/*
+!data/documents/.gitkeep
+!data/indexes/.gitkeep
+!data/user/.gitkeep
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
